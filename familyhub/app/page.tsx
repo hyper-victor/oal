@@ -9,6 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Calendar, Users, Image, Bell } from "lucide-react";
 import { CreateEventDialog } from "@/components/forms/CreateEventDialog";
 import { useSupabaseData } from "@/hooks/use-supabase-data";
+import { useAuth } from "@/hooks/use-auth";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 function RightRail() {
   const { appState } = useSupabaseData();
@@ -138,12 +141,31 @@ function getTimeAgo(date: Date | string): string {
 
 export default function Dashboard() {
   const { appState, likePost, loading } = useSupabaseData();
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
 
-  if (loading || !appState) {
-    return <div>Loading...</div>;
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.push('/auth');
+    }
+  }, [user, authLoading, router]);
+
+  if (authLoading || loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
   }
 
-  if (!appState.currentUser) {
+  if (!user) {
+    return null; // Will redirect
+  }
+
+  if (!appState) {
     return (
       <AppShell>
         <div className="text-center py-12">

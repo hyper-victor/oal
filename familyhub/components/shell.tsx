@@ -14,9 +14,12 @@ import {
   Bell,
   Search,
   Plus,
+  LogOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/hooks/use-auth";
+import { useRouter } from "next/navigation";
 import {
   Sidebar,
   SidebarContent,
@@ -126,6 +129,17 @@ function MobileSidebar() {
 }
 
 function DesktopSidebar() {
+  const { signOut } = useAuth();
+  const router = useRouter();
+
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+      router.push('/auth');
+    } catch (error) {
+      console.error('Error signing out:', error);
+    }
+  };
   const pathname = usePathname();
 
   return (
@@ -158,16 +172,25 @@ function DesktopSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        <div className="p-2">
+        <div className="p-2 space-y-2">
           <div className="flex items-center gap-2 rounded-lg p-2 text-sm">
             <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
               <User className="h-4 w-4" />
             </div>
             <div className="flex-1">
-              <p className="font-medium">John Doe</p>
+              <p className="font-medium">User</p>
               <p className="text-xs text-muted-foreground">Family Admin</p>
             </div>
           </div>
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="w-full justify-start"
+            onClick={handleSignOut}
+          >
+            <LogOut className="h-4 w-4 mr-2" />
+            Sign Out
+          </Button>
         </div>
       </SidebarFooter>
     </Sidebar>

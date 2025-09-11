@@ -3,15 +3,22 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AppState, CreatePostData, CreateEventData, InviteMemberData, FamilySettings } from '@/lib/types';
 import { v4 as uuidv4 } from 'uuid';
+import { useAuth } from './use-auth';
 
 export function useSupabaseData() {
   const [appState, setAppState] = useState<AppState | null>(null);
   const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
 
   // Load initial data from Supabase
   useEffect(() => {
-    loadData();
-  }, []);
+    if (user) {
+      loadData();
+    } else {
+      setAppState(null);
+      setLoading(false);
+    }
+  }, [user]);
 
   const loadData = async () => {
     if (!supabase) {
@@ -46,8 +53,16 @@ export function useSupabaseData() {
 
       if (eventsError) throw eventsError;
 
-      // Create app state
-      const currentUser = users?.[0] || null;
+      // Create app state - use authenticated user
+      const currentUser = user ? {
+        id: user.id,
+        name: user.user_metadata?.name || user.email?.split('@')[0] || 'User',
+        email: user.email || '',
+        role: 'Family Admin' as const,
+        status: 'active' as const,
+        joined_at: new Date(),
+        last_seen: new Date()
+      } : null;
 
       const appState: AppState = {
         currentUser,
