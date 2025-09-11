@@ -82,29 +82,37 @@ export function useSupabaseData() {
       const appState: AppState = {
         currentUser,
         familyMembers: users || [],
-        posts: posts?.map(post => ({
-          ...post,
-          created_at: new Date(post.created_at),
-          is_liked: false, // TODO: Implement likes
-          author: {
-            id: post.author_id,
-            name: 'Unknown User',
-            avatar: undefined
-          },
-          images: []
-        })) || [],
-        events: events?.map(event => ({
-          ...event,
-          start_at: new Date(event.start_at),
-          end_at: event.end_at ? new Date(event.end_at) : undefined,
-          created_at: new Date(event.created_at),
-          invitees_count: 0,
-          created_by: {
-            id: event.created_by,
-            name: 'Unknown User',
-            avatar: undefined
-          }
-        })) || [],
+        posts: posts?.map(post => {
+          // Find the author from users array
+          const author = users?.find(user => user.id === post.author_id);
+          return {
+            ...post,
+            created_at: new Date(post.created_at),
+            is_liked: false, // TODO: Implement likes
+            author: {
+              id: post.author_id,
+              name: author?.name || 'Unknown User',
+              avatar: author?.avatar_url || undefined
+            },
+            images: []
+          };
+        }) || [],
+        events: events?.map(event => {
+          // Find the creator from users array
+          const creator = users?.find(user => user.id === event.created_by);
+          return {
+            ...event,
+            start_at: new Date(event.start_at),
+            end_at: event.end_at ? new Date(event.end_at) : undefined,
+            created_at: new Date(event.created_at),
+            invitees_count: 0,
+            created_by: {
+              id: event.created_by,
+              name: creator?.name || 'Unknown User',
+              avatar: creator?.avatar_url || undefined
+            }
+          };
+        }) || [],
         albums: [],
         photos: [],
         subgroups: [],
@@ -204,21 +212,32 @@ export function useSupabaseData() {
       if (error) throw error;
 
       // Update local state immediately
-      setAppState(prev => prev ? {
-        ...prev,
-        posts: [{
+      console.log('Updating local state with new post:', newPost);
+      setAppState(prev => {
+        if (!prev || !appState.currentUser) {
+          console.log('Cannot update state - prev or currentUser is null');
+          return prev;
+        }
+        
+        const newPostWithAuthor = {
           ...newPost,
           created_at: new Date(newPost.created_at),
           updated_at: new Date(newPost.updated_at),
           is_liked: false,
           author: {
-            id: appState.currentUser!.id,
-            name: appState.currentUser!.name,
-            avatar: appState.currentUser!.avatar || undefined
+            id: appState.currentUser.id,
+            name: appState.currentUser.name,
+            avatar: appState.currentUser.avatar || undefined
           },
           images: []
-        }, ...prev.posts]
-      } : null);
+        };
+        
+        console.log('New post with author:', newPostWithAuthor);
+        return {
+          ...prev,
+          posts: [newPostWithAuthor, ...prev.posts]
+        };
+      });
 
     } catch (error) {
       console.error('Error adding post:', error);
@@ -342,21 +361,32 @@ export function useSupabaseData() {
       if (error) throw error;
 
       // Update local state immediately
-      setAppState(prev => prev ? {
-        ...prev,
-        events: [{
+      console.log('Updating local state with new event:', newEvent);
+      setAppState(prev => {
+        if (!prev || !appState.currentUser) {
+          console.log('Cannot update state - prev or currentUser is null');
+          return prev;
+        }
+        
+        const newEventWithCreator = {
           ...newEvent,
           start_at: new Date(newEvent.start_at),
           end_at: newEvent.end_at ? new Date(newEvent.end_at) : undefined,
           created_at: new Date(newEvent.created_at),
           invitees_count: 0,
           created_by: {
-            id: appState.currentUser!.id,
-            name: appState.currentUser!.name,
-            avatar: appState.currentUser!.avatar || undefined
+            id: appState.currentUser.id,
+            name: appState.currentUser.name,
+            avatar: appState.currentUser.avatar || undefined
           }
-        }, ...prev.events]
-      } : null);
+        };
+        
+        console.log('New event with creator:', newEventWithCreator);
+        return {
+          ...prev,
+          events: [newEventWithCreator, ...prev.events]
+        };
+      });
 
     } catch (error) {
       console.error('Error adding event:', error);
