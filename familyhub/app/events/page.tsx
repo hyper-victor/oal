@@ -6,12 +6,12 @@ import { CreateEventDialog } from "@/components/forms/CreateEventDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar, Plus, Filter } from "lucide-react";
-import { useFamilyData } from "@/hooks/use-family-data";
+import { useSupabaseData } from "@/hooks/use-supabase-data";
 
 export default function EventsPage() {
-  const { appState } = useFamilyData();
+  const { appState, loading } = useSupabaseData();
 
-  if (!appState) {
+  if (loading || !appState) {
     return <div>Loading...</div>;
   }
 

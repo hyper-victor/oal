@@ -32,14 +32,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { useFamilyData } from "@/hooks/use-family-data";
+import { useSupabaseData } from "@/hooks/use-supabase-data";
 import { InviteMemberData } from "@/lib/types";
 
 const inviteMemberSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
   name: z.string().min(1, "Name is required"),
   relationship: z.string().min(1, "Relationship is required"),
-  role: z.enum(["member", "admin"]),
+  role: z.enum(["Member", "Family Admin"]),
 });
 
 type InviteMemberForm = z.infer<typeof inviteMemberSchema>;
@@ -50,7 +50,7 @@ interface InviteMemberDialogProps {
 
 export function InviteMemberDialog({ children }: InviteMemberDialogProps) {
   const [open, setOpen] = useState(false);
-  const { addFamilyMember, appState } = useFamilyData();
+  const { addFamilyMember, appState } = useSupabaseData();
 
   const form = useForm<InviteMemberForm>({
     resolver: zodResolver(inviteMemberSchema),
@@ -58,7 +58,7 @@ export function InviteMemberDialog({ children }: InviteMemberDialogProps) {
       email: "",
       name: "",
       relationship: "",
-      role: "member",
+      role: "Member",
     },
   });
 
@@ -73,6 +73,7 @@ export function InviteMemberDialog({ children }: InviteMemberDialogProps) {
       email: data.email,
       phone: undefined, // Could be added to form if needed
       location: undefined, // Could be added to form if needed
+      role: data.role,
     };
 
     try {
@@ -178,8 +179,8 @@ export function InviteMemberDialog({ children }: InviteMemberDialogProps) {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="member">Member</SelectItem>
-                      <SelectItem value="admin">Admin</SelectItem>
+                <SelectItem value="Member">Member</SelectItem>
+                <SelectItem value="Family Admin">Family Admin</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />

@@ -23,7 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { useFamilyData } from "@/hooks/use-family-data";
+import { useSupabaseData } from "@/hooks/use-supabase-data";
 import { CreatePostData } from "@/lib/types";
 
 const postComposerSchema = z.object({
@@ -39,7 +39,7 @@ interface PostComposerProps {
 
 export function PostComposer({ onPost }: PostComposerProps) {
   const [images, setImages] = useState<string[]>([]);
-  const { addPost, appState } = useFamilyData();
+  const { addPost, appState } = useSupabaseData();
 
   const form = useForm<PostComposerForm>({
     resolver: zodResolver(postComposerSchema),

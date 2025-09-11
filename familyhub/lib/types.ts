@@ -151,4 +151,5 @@ export interface InviteMemberData {
   email: string;
   phone?: string;
   location?: string;
+  role: 'Family Admin' | 'Member';
 }

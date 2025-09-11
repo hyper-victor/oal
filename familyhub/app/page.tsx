@@ -8,10 +8,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar, Users, Image, Bell } from "lucide-react";
 import { CreateEventDialog } from "@/components/forms/CreateEventDialog";
-import { useFamilyData } from "@/hooks/use-family-data";
+import { useSupabaseData } from "@/hooks/use-supabase-data";
 
 function RightRail() {
-  const { appState } = useFamilyData();
+  const { appState } = useSupabaseData();
   
   if (!appState) return null;
 
@@ -137,9 +137,9 @@ function getTimeAgo(date: Date | string): string {
 }
 
 export default function Dashboard() {
-  const { appState, likePost } = useFamilyData();
+  const { appState, likePost, loading } = useSupabaseData();
 
-  if (!appState) {
+  if (loading || !appState) {
     return <div>Loading...</div>;
   }
 

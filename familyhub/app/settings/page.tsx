@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { UserPlus, Search, MoreHorizontal, Shield, Mail, Phone, MapPin } from "lucide-react";
-import { useFamilyData } from "@/hooks/use-family-data";
+import { useSupabaseData } from "@/hooks/use-supabase-data";
 import { User } from "@/lib/types";
 
 function MemberRow({ member }: { member: User }) {
@@ -110,9 +110,9 @@ function MemberCard({ member }: { member: User }) {
 }
 
 export default function SettingsPage() {
-  const { appState, updateSettings } = useFamilyData();
+  const { appState, updateSettings, loading } = useSupabaseData();
 
-  if (!appState) {
+  if (loading || !appState) {
     return <div>Loading...</div>;
   }
 

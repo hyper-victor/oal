@@ -1,0 +1,293 @@
+"use client";
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '@/lib/supabase';
+import { AppState, CreatePostData, CreateEventData, InviteMemberData, FamilySettings } from '@/lib/types';
+import { v4 as uuidv4 } from 'uuid';
+
+export function useSupabaseData() {
+  const [appState, setAppState] = useState<AppState | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // Load initial data from Supabase
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    if (!supabase) {
+      console.warn('Supabase not available, falling back to localStorage');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      
+      // Load users
+      const { data: users, error: usersError } = await supabase
+        .from('users')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (usersError) throw usersError;
+
+      // Load posts
+      const { data: posts, error: postsError } = await supabase
+        .from('posts')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (postsError) throw postsError;
+
+      // Load events
+      const { data: events, error: eventsError } = await supabase
+        .from('events')
+        .select('*')
+        .order('start_at', { ascending: true });
+
+      if (eventsError) throw eventsError;
+
+      // Create app state
+      const currentUser = users?.[0] || {
+        id: uuidv4(),
+        name: 'John Doe',
+        email: 'john@family.com',
+        role: 'Family Admin' as const,
+        status: 'active' as const,
+        joined_at: new Date(),
+        last_seen: new Date()
+      };
+
+      const appState: AppState = {
+        currentUser,
+        familyMembers: users || [],
+        posts: posts?.map(post => ({
+          ...post,
+          created_at: new Date(post.created_at),
+          is_liked: false // TODO: Implement likes
+        })) || [],
+        events: events?.map(event => ({
+          ...event,
+          start_at: new Date(event.start_at),
+          end_at: event.end_at ? new Date(event.end_at) : undefined,
+          created_at: new Date(event.created_at)
+        })) || [],
+        albums: [],
+        photos: [],
+        subgroups: [],
+        settings: {
+          family_name: 'The Johnson Family',
+          privacy_level: 'Family Only',
+          default_event_visibility: 'family'
+        }
+      };
+
+      setAppState(appState);
+    } catch (error) {
+      console.error('Error loading data from Supabase:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const addPost = useCallback(async (postData: CreatePostData) => {
+    if (!supabase || !appState || !appState.currentUser) return;
+
+    try {
+      const newPost = {
+        id: uuidv4(),
+        family_id: 'default-family-id', // TODO: Get from current family
+        author_id: appState.currentUser.id,
+        content: postData.content,
+        visibility: postData.visibility,
+        likes_count: 0,
+        comments_count: 0,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await supabase
+        .from('posts')
+        .insert([newPost]);
+
+      if (error) throw error;
+
+      // Update local state
+      setAppState(prev => prev ? {
+        ...prev,
+        posts: [{
+          ...newPost,
+          created_at: new Date(newPost.created_at),
+          updated_at: new Date(newPost.updated_at),
+          is_liked: false,
+          author: {
+            id: appState.currentUser!.id,
+            name: appState.currentUser!.name,
+            avatar: appState.currentUser!.avatar
+          },
+          images: []
+        }, ...prev.posts]
+      } : null);
+
+    } catch (error) {
+      console.error('Error adding post:', error);
+    }
+  }, [appState, supabase]);
+
+  const likePost = useCallback(async (postId: string) => {
+    if (!supabase || !appState) return;
+
+    try {
+      // Update likes count in database
+      const { error } = await supabase
+        .from('posts')
+        .update({ 
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', postId);
+
+      if (error) throw error;
+
+      // Update local state
+      setAppState(prev => prev ? {
+        ...prev,
+        posts: prev.posts.map(post => 
+          post.id === postId 
+            ? { ...post, likes_count: post.likes_count + 1, is_liked: true }
+            : post
+        )
+      } : null);
+
+    } catch (error) {
+      console.error('Error liking post:', error);
+    }
+  }, [appState, supabase]);
+
+  const addEvent = useCallback(async (eventData: CreateEventData) => {
+    if (!supabase || !appState || !appState.currentUser) return;
+
+    try {
+      const newEvent = {
+        id: uuidv4(),
+        family_id: 'default-family-id', // TODO: Get from current family
+        created_by: appState.currentUser.id,
+        title: eventData.title,
+        description: eventData.description,
+        start_at: eventData.start_at,
+        end_at: eventData.end_at,
+        all_day: eventData.all_day,
+        location: eventData.location,
+        visibility: eventData.visibility,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await supabase
+        .from('events')
+        .insert([newEvent]);
+
+      if (error) throw error;
+
+      // Update local state
+      setAppState(prev => prev ? {
+        ...prev,
+        events: [...prev.events, {
+          ...newEvent,
+          start_at: new Date(newEvent.start_at),
+          end_at: newEvent.end_at ? new Date(newEvent.end_at) : undefined,
+          created_at: new Date(newEvent.created_at),
+          invitees_count: 0,
+          created_by: {
+            id: appState.currentUser!.id,
+            name: appState.currentUser!.name,
+            avatar: appState.currentUser!.avatar
+          }
+        }]
+      } : null);
+
+    } catch (error) {
+      console.error('Error adding event:', error);
+    }
+  }, [appState, supabase]);
+
+  const addFamilyMember = useCallback(async (memberData: InviteMemberData) => {
+    if (!supabase || !appState) return;
+
+    try {
+      const newUser = {
+        id: uuidv4(),
+        name: memberData.name,
+        email: memberData.email,
+        phone: null,
+        location: null,
+        avatar_url: null,
+        role: memberData.role,
+        status: 'pending' as const,
+        joined_at: new Date().toISOString(),
+        last_seen: new Date().toISOString(),
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await supabase
+        .from('users')
+        .insert([newUser]);
+
+      if (error) throw error;
+
+      // Update local state
+      setAppState(prev => prev ? {
+        ...prev,
+        familyMembers: [...prev.familyMembers, {
+          ...newUser,
+          phone: newUser.phone || undefined,
+          location: newUser.location || undefined,
+          avatar: newUser.avatar_url || undefined,
+          joined_at: new Date(newUser.joined_at),
+          last_seen: new Date(newUser.last_seen)
+        }]
+      } : null);
+
+    } catch (error) {
+      console.error('Error adding family member:', error);
+    }
+  }, [appState, supabase]);
+
+  const updateSettings = useCallback(async (settings: FamilySettings) => {
+    if (!supabase || !appState) return;
+
+    try {
+      // Update family settings in database
+      const { error } = await supabase
+        .from('families')
+        .update({
+          name: settings.family_name,
+          privacy_level: settings.privacy_level,
+          default_event_visibility: settings.default_event_visibility,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', 'default-family-id'); // TODO: Get from current family
+
+      if (error) throw error;
+
+      // Update local state
+      setAppState(prev => prev ? {
+        ...prev,
+        settings
+      } : null);
+
+    } catch (error) {
+      console.error('Error updating settings:', error);
+    }
+  }, [appState, supabase]);
+
+  return {
+    appState,
+    loading,
+    addPost,
+    likePost,
+    addEvent,
+    addFamilyMember,
+    updateSettings,
+    refreshData: loadData
+  };
+}

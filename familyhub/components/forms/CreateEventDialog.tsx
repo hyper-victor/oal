@@ -34,7 +34,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { useFamilyData } from "@/hooks/use-family-data";
+import { useSupabaseData } from "@/hooks/use-supabase-data";
 import { CreateEventData } from "@/lib/types";
 
 const createEventSchema = z.object({
@@ -58,7 +58,7 @@ export function CreateEventDialog({ children }: CreateEventDialogProps) {
   const [open, setOpen] = useState(false);
   const [invitees, setInvitees] = useState<string[]>([]);
   const [newInvitee, setNewInvitee] = useState("");
-  const { addEvent, appState } = useFamilyData();
+  const { addEvent, appState } = useSupabaseData();
 
   const form = useForm<CreateEventForm>({
     resolver: zodResolver(createEventSchema),
