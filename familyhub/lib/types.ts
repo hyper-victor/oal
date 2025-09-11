@@ -121,6 +121,7 @@ export interface AppState {
   photos: Photo[];
   subgroups: Subgroup[];
   settings: FamilySettings;
+  invitations: FamilyInvitation[];
 }
 
 // Form types
@@ -152,4 +153,37 @@ export interface InviteMemberData {
   phone?: string;
   location?: string;
   role: 'Family Admin' | 'Member';
+}
+
+export interface FamilyInvitation {
+  id: string;
+  family_id: string;
+  inviter_id: string;
+  invitee_email: string;
+  invitee_name?: string;
+  role: 'Member' | 'Family Admin';
+  status: 'pending' | 'accepted' | 'declined' | 'expired';
+  message?: string;
+  expires_at: Date;
+  created_at: Date;
+  updated_at: Date;
+  family?: {
+    id: string;
+    name: string;
+  };
+  inviter?: {
+    id: string;
+    name: string;
+  };
+}
+
+export interface CreateFamilyData {
+  name: string;
+  privacy_level: 'Family Only' | 'Extended Family' | 'Public';
+  default_event_visibility: 'family' | 'subgroup' | 'private';
+}
+
+export interface JoinFamilyData {
+  family_code?: string;
+  invitation_id?: string;
 }

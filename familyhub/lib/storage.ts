@@ -135,6 +135,7 @@ export class FamilyHubStorage {
       photos: [],
       subgroups: defaultSubgroups,
       settings: defaultSettings,
+      invitations: [],
     };
 
     return this.loadFromStorage('app_state', defaultState);

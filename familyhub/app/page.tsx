@@ -6,9 +6,10 @@ import { PostCard } from "@/components/cards/PostCard";
 import { EventCard } from "@/components/cards/EventCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calendar, Users, Image, Bell } from "lucide-react";
+import { Calendar, Users, Image, Bell, Settings } from "lucide-react";
 import { CreateEventDialog } from "@/components/forms/CreateEventDialog";
 import { InviteMemberDialog } from "@/components/forms/InviteMemberDialog";
+import { FamilyManagementDialog } from "@/components/forms/FamilyManagementDialog";
 import { useSupabaseData } from "@/hooks/use-supabase-data";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
@@ -255,6 +256,12 @@ export default function Dashboard() {
                     Invite Member
                   </Button>
                 </InviteMemberDialog>
+                <FamilyManagementDialog>
+                  <Button variant="outline" className="w-full justify-start">
+                    <Settings className="h-4 w-4 mr-2" />
+                    Manage Family
+                  </Button>
+                </FamilyManagementDialog>
               </CardContent>
             </Card>
           </div>

@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
-import { AppState, CreatePostData, CreateEventData, InviteMemberData, FamilySettings } from '@/lib/types';
+import { AppState, CreatePostData, CreateEventData, InviteMemberData, FamilySettings, FamilyInvitation, CreateFamilyData, JoinFamilyData } from '@/lib/types';
 import { v4 as uuidv4 } from 'uuid';
 import { useAuth } from './use-auth';
 
@@ -90,7 +90,8 @@ export function useSupabaseData() {
           family_name: 'My Family',
           privacy_level: 'Family Only',
           default_event_visibility: 'family'
-        }
+        },
+        invitations: []
       });
       setLoading(false);
       return;
@@ -146,6 +147,22 @@ export function useSupabaseData() {
 
       if (eventsError) throw eventsError;
 
+      // Load invitations for current user
+      const { data: invitations, error: invitationsError } = currentUser
+        ? await supabase
+            .from('family_invitations')
+            .select(`
+              *,
+              family:families(id, name),
+              inviter:users!family_invitations_inviter_id_fkey(id, name)
+            `)
+            .eq('invitee_email', currentUser.email)
+            .eq('status', 'pending')
+            .order('created_at', { ascending: false })
+        : { data: [], error: null };
+
+      if (invitationsError) throw invitationsError;
+
       const appState: AppState = {
         currentUser,
         familyMembers: users || [],
@@ -187,7 +204,13 @@ export function useSupabaseData() {
           family_name: 'My Family',
           privacy_level: 'Family Only',
           default_event_visibility: 'family'
-        }
+        },
+        invitations: invitations?.map(invitation => ({
+          ...invitation,
+          expires_at: new Date(invitation.expires_at),
+          created_at: new Date(invitation.created_at),
+          updated_at: new Date(invitation.updated_at)
+        })) || []
       };
 
       setAppState(appState);
@@ -510,6 +533,148 @@ export function useSupabaseData() {
     }
   }, [appState, supabase]);
 
+  // Family Management Functions
+  const createFamily = useCallback(async (familyData: CreateFamilyData) => {
+    if (!supabase || !appState || !appState.currentUser) return;
+
+    try {
+      const familyId = uuidv4();
+
+      // Create family
+      const { data: newFamily, error: familyError } = await supabase
+        .from('families')
+        .insert([{
+          id: familyId,
+          name: familyData.name,
+          privacy_level: familyData.privacy_level,
+          default_event_visibility: familyData.default_event_visibility
+        }])
+        .select()
+        .single();
+
+      if (familyError) throw familyError;
+
+      // Add current user as family admin
+      const { error: membershipError } = await supabase
+        .from('family_members')
+        .insert([{
+          family_id: familyId,
+          user_id: appState.currentUser.id,
+          role: 'Family Admin',
+          status: 'active',
+          joined_at: new Date().toISOString()
+        }]);
+
+      if (membershipError) throw membershipError;
+
+      console.log('Created new family:', newFamily);
+      
+      // Reload data to reflect new family
+      await loadData();
+
+    } catch (error) {
+      console.error('Error creating family:', error);
+    }
+  }, [appState, supabase, loadData]);
+
+  const sendInvitation = useCallback(async (invitationData: { email: string; name?: string; role: 'Member' | 'Family Admin'; message?: string }) => {
+    if (!supabase || !appState || !appState.currentUser) return;
+
+    try {
+      // Get user's family ID
+      const userFamilyId = await getOrCreateUserFamily(appState.currentUser.id, appState.currentUser.name);
+      if (!userFamilyId) throw new Error('Could not get family ID');
+
+      const { data: newInvitation, error } = await supabase
+        .from('family_invitations')
+        .insert([{
+          family_id: userFamilyId,
+          inviter_id: appState.currentUser.id,
+          invitee_email: invitationData.email,
+          invitee_name: invitationData.name,
+          role: invitationData.role,
+          message: invitationData.message,
+          status: 'pending'
+        }])
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      console.log('Sent invitation:', newInvitation);
+      
+      // Reload data to show updated invitations
+      await loadData();
+
+    } catch (error) {
+      console.error('Error sending invitation:', error);
+    }
+  }, [appState, supabase, loadData, getOrCreateUserFamily]);
+
+  const respondToInvitation = useCallback(async (invitationId: string, response: 'accepted' | 'declined') => {
+    if (!supabase || !appState || !appState.currentUser) return;
+
+    try {
+      // Update invitation status
+      const { data: invitation, error: updateError } = await supabase
+        .from('family_invitations')
+        .update({ 
+          status: response,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', invitationId)
+        .select()
+        .single();
+
+      if (updateError) throw updateError;
+
+      if (response === 'accepted') {
+        // Add user to family
+        const { error: membershipError } = await supabase
+          .from('family_members')
+          .insert([{
+            family_id: invitation.family_id,
+            user_id: appState.currentUser.id,
+            role: invitation.role,
+            status: 'active',
+            joined_at: new Date().toISOString()
+          }]);
+
+        if (membershipError) throw membershipError;
+      }
+
+      console.log('Responded to invitation:', response);
+      
+      // Reload data to reflect changes
+      await loadData();
+
+    } catch (error) {
+      console.error('Error responding to invitation:', error);
+    }
+  }, [appState, supabase, loadData]);
+
+  const leaveFamily = useCallback(async () => {
+    if (!supabase || !appState || !appState.currentUser) return;
+
+    try {
+      // Remove user from family
+      const { error } = await supabase
+        .from('family_members')
+        .delete()
+        .eq('user_id', appState.currentUser.id);
+
+      if (error) throw error;
+
+      console.log('Left family');
+      
+      // Reload data
+      await loadData();
+
+    } catch (error) {
+      console.error('Error leaving family:', error);
+    }
+  }, [appState, supabase, loadData]);
+
   return {
     appState,
     loading,
@@ -518,6 +683,11 @@ export function useSupabaseData() {
     addEvent,
     addFamilyMember,
     updateSettings,
-    refreshData: loadData
+    refreshData: loadData,
+    // Family Management
+    createFamily,
+    sendInvitation,
+    respondToInvitation,
+    leaveFamily
   };
 }
