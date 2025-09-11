@@ -143,6 +143,20 @@ export default function Dashboard() {
     return <div>Loading...</div>;
   }
 
+  if (!appState.currentUser) {
+    return (
+      <AppShell>
+        <div className="text-center py-12">
+          <h1 className="text-2xl font-bold mb-4">Welcome to FamilyHub</h1>
+          <p className="text-muted-foreground mb-6">
+            Get started by creating your family profile.
+          </p>
+          <Button>Get Started</Button>
+        </div>
+      </AppShell>
+    );
+  }
+
   const recentPosts = appState.posts.slice(0, 5);
 
   return (

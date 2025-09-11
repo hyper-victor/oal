@@ -15,6 +15,20 @@ export default function EventsPage() {
     return <div>Loading...</div>;
   }
 
+  if (!appState.currentUser) {
+    return (
+      <AppShell>
+        <div className="text-center py-12">
+          <h1 className="text-2xl font-bold mb-4">Family Events</h1>
+          <p className="text-muted-foreground mb-6">
+            Please create your family profile first.
+          </p>
+          <Button>Get Started</Button>
+        </div>
+      </AppShell>
+    );
+  }
+
   const events = appState.events.sort((a, b) => a.start_at.getTime() - b.start_at.getTime());
   return (
     <AppShell>

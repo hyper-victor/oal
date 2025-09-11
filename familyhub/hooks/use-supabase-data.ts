@@ -47,15 +47,7 @@ export function useSupabaseData() {
       if (eventsError) throw eventsError;
 
       // Create app state
-      const currentUser = users?.[0] || {
-        id: uuidv4(),
-        name: 'John Doe',
-        email: 'john@family.com',
-        role: 'Family Admin' as const,
-        status: 'active' as const,
-        joined_at: new Date(),
-        last_seen: new Date()
-      };
+      const currentUser = users?.[0] || null;
 
       const appState: AppState = {
         currentUser,
@@ -75,7 +67,7 @@ export function useSupabaseData() {
         photos: [],
         subgroups: [],
         settings: {
-          family_name: 'The Johnson Family',
+          family_name: 'My Family',
           privacy_level: 'Family Only',
           default_event_visibility: 'family'
         }

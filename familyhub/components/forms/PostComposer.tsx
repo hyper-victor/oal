@@ -85,13 +85,17 @@ export function PostComposer({ onPost }: PostComposerProps) {
     setImages(images.filter((_, i) => i !== index));
   };
 
+  if (!appState?.currentUser) {
+    return null;
+  }
+
   return (
     <Card>
       <CardHeader className="pb-3">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
             <span className="text-sm font-medium">
-              {appState?.currentUser?.name.split(' ').map(n => n[0]).join('') || 'U'}
+              {appState.currentUser.name.split(' ').map(n => n[0]).join('')}
             </span>
           </div>
           <div className="flex-1">
