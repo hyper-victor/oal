@@ -5,9 +5,9 @@ import { Calendar, MapPin, Clock, Users, Share, MoreHorizontal } from "lucide-re
 import { format } from "date-fns";
 
 interface EventDetailPageProps {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 }
 
 // Mock data - in a real app, this would be fetched based on the ID
@@ -39,7 +39,8 @@ const attendees = [
   { name: "Carol Johnson", status: "going", avatar: undefined },
 ];
 
-export default function EventDetailPage({ params }: EventDetailPageProps) {
+export default async function EventDetailPage({ params }: EventDetailPageProps) {
+  const { id } = await params;
   const formatTime = (date: Date) => {
     return format(date, "h:mm a");
   };

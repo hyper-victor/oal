@@ -8,8 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { UserPlus, Search, MoreHorizontal, Shield, Mail, Phone, MapPin } from "lucide-react";
 import { useFamilyData } from "@/hooks/use-family-data";
+import { User } from "@/lib/types";
 
-function MemberRow({ member }: { member: { id: string; name: string; email: string; phone?: string; location?: string; role: string; status: string } }) {
+function MemberRow({ member }: { member: User }) {
   return (
     <div className="flex items-center justify-between p-4 border rounded-lg">
       <div className="flex items-center gap-4">
@@ -56,7 +57,7 @@ function MemberRow({ member }: { member: { id: string; name: string; email: stri
   );
 }
 
-function MemberCard({ member }: { member: { id: string; name: string; email: string; phone?: string; location?: string; role: string; status: string } }) {
+function MemberCard({ member }: { member: User }) {
   return (
     <Card>
       <CardContent className="p-4">

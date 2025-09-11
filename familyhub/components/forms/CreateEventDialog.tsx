@@ -42,10 +42,10 @@ const createEventSchema = z.object({
   description: z.string().optional(),
   start_at: z.string().min(1, "Start date is required"),
   end_at: z.string().optional(),
-  all_day: z.boolean().default(false),
+  all_day: z.boolean(),
   location: z.string().optional(),
-  visibility: z.enum(["family", "subgroup", "private"]).default("family"),
-  invitees: z.array(z.string()).default([]),
+  visibility: z.enum(["family", "subgroup", "private"]),
+  invitees: z.array(z.string()),
 });
 
 type CreateEventForm = z.infer<typeof createEventSchema>;

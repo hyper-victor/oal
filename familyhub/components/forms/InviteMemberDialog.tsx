@@ -39,7 +39,7 @@ const inviteMemberSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
   name: z.string().min(1, "Name is required"),
   relationship: z.string().min(1, "Relationship is required"),
-  role: z.enum(["member", "admin"]).default("member"),
+  role: z.enum(["member", "admin"]),
 });
 
 type InviteMemberForm = z.infer<typeof inviteMemberSchema>;

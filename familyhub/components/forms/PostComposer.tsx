@@ -28,7 +28,7 @@ import { CreatePostData } from "@/lib/types";
 
 const postComposerSchema = z.object({
   content: z.string().min(1, "Post content is required"),
-  visibility: z.enum(["family", "subgroup", "private"]).default("family"),
+  visibility: z.enum(["family", "subgroup", "private"]),
 });
 
 type PostComposerForm = z.infer<typeof postComposerSchema>;

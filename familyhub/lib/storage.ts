@@ -88,7 +88,7 @@ export class FamilyHubStorage {
       if (stored) {
         const parsed = JSON.parse(stored);
         // Convert date strings back to Date objects
-        return this.convertDates(parsed);
+        return this.convertDates(parsed) as T;
       }
     } catch (error) {
       console.error('Failed to load from localStorage:', error);
@@ -96,7 +96,7 @@ export class FamilyHubStorage {
     return defaultValue;
   }
 
-  private static convertDates(obj: any): any {
+  private static convertDates(obj: unknown): unknown {
     if (obj === null || typeof obj !== 'object') {
       return obj;
     }
@@ -105,7 +105,7 @@ export class FamilyHubStorage {
       return obj.map(item => this.convertDates(item));
     }
 
-    const converted: any = {};
+    const converted: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(obj)) {
       if (typeof value === 'string' && this.isDateString(value)) {
         converted[key] = new Date(value);
