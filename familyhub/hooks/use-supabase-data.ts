@@ -128,7 +128,7 @@ export function useSupabaseData() {
 
     try {
       // First, ensure we have a family
-      let familyId = 'default-family-id';
+      let familyId = uuidv4();
       
       // Check if family exists, if not create one
       const { data: existingFamilies } = await supabase
@@ -151,6 +151,8 @@ export function useSupabaseData() {
         
         if (familyError) throw familyError;
         console.log('Created default family:', newFamily);
+      } else {
+        familyId = existingFamilies[0].id;
       }
 
       const newPost = {
@@ -227,7 +229,7 @@ export function useSupabaseData() {
 
     try {
       // First, ensure we have a family
-      let familyId = 'default-family-id';
+      let familyId = uuidv4();
       
       // Check if family exists, if not create one
       const { data: existingFamilies } = await supabase
@@ -250,6 +252,8 @@ export function useSupabaseData() {
         
         if (familyError) throw familyError;
         console.log('Created default family:', newFamily);
+      } else {
+        familyId = existingFamilies[0].id;
       }
 
       const newEvent = {
@@ -300,7 +304,7 @@ export function useSupabaseData() {
 
     try {
       // First, ensure we have a family
-      let familyId = 'default-family-id';
+      let familyId = uuidv4();
       
       // Check if family exists, if not create one
       const { data: existingFamilies } = await supabase
@@ -323,6 +327,8 @@ export function useSupabaseData() {
         
         if (familyError) throw familyError;
         console.log('Created default family:', newFamily);
+      } else {
+        familyId = existingFamilies[0].id;
       }
 
       const newUser = {
