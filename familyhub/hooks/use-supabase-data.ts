@@ -115,9 +115,35 @@ export function useSupabaseData() {
     if (!supabase || !appState || !appState.currentUser) return;
 
     try {
+      // First, ensure we have a family
+      let familyId = 'default-family-id';
+      
+      // Check if family exists, if not create one
+      const { data: existingFamilies } = await supabase
+        .from('families')
+        .select('id')
+        .limit(1);
+      
+      if (!existingFamilies || existingFamilies.length === 0) {
+        // Create a default family
+        const { data: newFamily, error: familyError } = await supabase
+          .from('families')
+          .insert([{
+            id: familyId,
+            name: 'My Family',
+            privacy_level: 'Family Only',
+            default_event_visibility: 'family'
+          }])
+          .select()
+          .single();
+        
+        if (familyError) throw familyError;
+        console.log('Created default family:', newFamily);
+      }
+
       const newPost = {
         id: uuidv4(),
-        family_id: 'default-family-id', // TODO: Get from current family
+        family_id: familyId,
         author_id: appState.currentUser.id,
         content: postData.content,
         visibility: postData.visibility,
@@ -188,9 +214,35 @@ export function useSupabaseData() {
     if (!supabase || !appState || !appState.currentUser) return;
 
     try {
+      // First, ensure we have a family
+      let familyId = 'default-family-id';
+      
+      // Check if family exists, if not create one
+      const { data: existingFamilies } = await supabase
+        .from('families')
+        .select('id')
+        .limit(1);
+      
+      if (!existingFamilies || existingFamilies.length === 0) {
+        // Create a default family
+        const { data: newFamily, error: familyError } = await supabase
+          .from('families')
+          .insert([{
+            id: familyId,
+            name: 'My Family',
+            privacy_level: 'Family Only',
+            default_event_visibility: 'family'
+          }])
+          .select()
+          .single();
+        
+        if (familyError) throw familyError;
+        console.log('Created default family:', newFamily);
+      }
+
       const newEvent = {
         id: uuidv4(),
-        family_id: 'default-family-id', // TODO: Get from current family
+        family_id: familyId,
         created_by: appState.currentUser.id,
         title: eventData.title,
         description: eventData.description,
@@ -235,12 +287,38 @@ export function useSupabaseData() {
     if (!supabase || !appState) return;
 
     try {
+      // First, ensure we have a family
+      let familyId = 'default-family-id';
+      
+      // Check if family exists, if not create one
+      const { data: existingFamilies } = await supabase
+        .from('families')
+        .select('id')
+        .limit(1);
+      
+      if (!existingFamilies || existingFamilies.length === 0) {
+        // Create a default family
+        const { data: newFamily, error: familyError } = await supabase
+          .from('families')
+          .insert([{
+            id: familyId,
+            name: 'My Family',
+            privacy_level: 'Family Only',
+            default_event_visibility: 'family'
+          }])
+          .select()
+          .single();
+        
+        if (familyError) throw familyError;
+        console.log('Created default family:', newFamily);
+      }
+
       const newUser = {
         id: uuidv4(),
         name: memberData.name,
         email: memberData.email,
-        phone: null,
-        location: null,
+        phone: memberData.phone || null,
+        location: memberData.location || null,
         avatar_url: null,
         role: memberData.role,
         status: 'pending' as const,
@@ -250,11 +328,24 @@ export function useSupabaseData() {
         updated_at: new Date().toISOString()
       };
 
-      const { error } = await supabase
+      const { error: userError } = await supabase
         .from('users')
         .insert([newUser]);
 
-      if (error) throw error;
+      if (userError) throw userError;
+
+      // Add to family_members table
+      const { error: familyMemberError } = await supabase
+        .from('family_members')
+        .insert([{
+          family_id: familyId,
+          user_id: newUser.id,
+          role: newUser.role,
+          status: newUser.status,
+          joined_at: newUser.joined_at
+        }]);
+
+      if (familyMemberError) throw familyMemberError;
 
       // Update local state
       setAppState(prev => prev ? {
