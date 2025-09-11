@@ -169,11 +169,12 @@ export default function Dashboard() {
   // Show onboarding for new users without a family
   useEffect(() => {
     if (appState && user && !loading) {
-      const hasFamily = appState.familyMembers.length > 0;
+      // Check if user is a member of any family
+      const isFamilyMember = appState.familyMembers.some(member => member.id === user.id);
       const hasInvitations = appState.invitations.length > 0;
       
-      // Show onboarding if user has no family and no pending invitations
-      if (!hasFamily && !hasInvitations) {
+      // Show onboarding if user is not a family member and has no pending invitations
+      if (!isFamilyMember && !hasInvitations) {
         setShowOnboarding(true);
       }
     }
@@ -206,7 +207,7 @@ export default function Dashboard() {
             <Button onClick={() => window.location.reload()}>
               Refresh
             </Button>
-            <Button variant="outline" onClick={() => router.push('/people')}>
+            <Button variant="outline" onClick={() => setShowOnboarding(true)}>
               Invite Family Members
             </Button>
           </div>
@@ -290,6 +291,6 @@ export default function Dashboard() {
       isOpen={showOnboarding} 
       onClose={() => setShowOnboarding(false)} 
     />
-  </>
+    </>
   );
 }
