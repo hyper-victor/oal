@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar, Users, Image, Bell } from "lucide-react";
 import { CreateEventDialog } from "@/components/forms/CreateEventDialog";
+import { InviteMemberDialog } from "@/components/forms/InviteMemberDialog";
 import { useSupabaseData } from "@/hooks/use-supabase-data";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
@@ -99,20 +100,32 @@ function RightRail() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-3 text-sm">
-            <div>
-              <p>Sarah shared a photo in the gallery</p>
-              <p className="text-xs text-muted-foreground">2 hours ago</p>
+          {appState.posts.length > 0 || appState.events.length > 0 ? (
+            <div className="space-y-3 text-sm">
+              {appState.posts.slice(0, 3).map((post) => (
+                <div key={post.id}>
+                  <p>{post.author.name} shared a post</p>
+                  <p className="text-xs text-muted-foreground">
+                    {getTimeAgo(post.created_at)}
+                  </p>
+                </div>
+              ))}
+              {appState.events.slice(0, 2).map((event) => (
+                <div key={event.id}>
+                  <p>Someone created an event: {event.title}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {getTimeAgo(event.created_at)}
+                  </p>
+                </div>
+              ))}
             </div>
-            <div>
-              <p>Mike created a new event</p>
-              <p className="text-xs text-muted-foreground">1 day ago</p>
+          ) : (
+            <div className="text-center py-4 text-muted-foreground">
+              <Bell className="h-8 w-8 mx-auto mb-2 opacity-50" />
+              <p className="text-sm">No recent activity</p>
+              <p className="text-xs">Start by creating a post or event!</p>
             </div>
-            <div>
-              <p>Emma updated her profile</p>
-              <p className="text-xs text-muted-foreground">3 days ago</p>
-            </div>
-          </div>
+          )}
         </CardContent>
       </Card>
     </div>
@@ -171,9 +184,16 @@ export default function Dashboard() {
         <div className="text-center py-12">
           <h1 className="text-2xl font-bold mb-4">Welcome to FamilyHub</h1>
           <p className="text-muted-foreground mb-6">
-            Get started by creating your family profile.
+            Get started by creating your first post or inviting family members.
           </p>
-          <Button>Get Started</Button>
+          <div className="space-x-4">
+            <Button onClick={() => window.location.reload()}>
+              Refresh
+            </Button>
+            <Button variant="outline" onClick={() => router.push('/people')}>
+              Invite Family Members
+            </Button>
+          </div>
         </div>
       </AppShell>
     );
@@ -221,14 +241,20 @@ export default function Dashboard() {
                     Create Event
                   </Button>
                 </CreateEventDialog>
-                <Button variant="outline" className="w-full justify-start">
+                <Button 
+                  variant="outline" 
+                  className="w-full justify-start"
+                  onClick={() => router.push('/gallery')}
+                >
                   <Image className="h-4 w-4 mr-2" />
                   Share Photos
                 </Button>
-                <Button variant="outline" className="w-full justify-start">
-                  <Users className="h-4 w-4 mr-2" />
-                  Invite Member
-                </Button>
+                <InviteMemberDialog>
+                  <Button variant="outline" className="w-full justify-start">
+                    <Users className="h-4 w-4 mr-2" />
+                    Invite Member
+                  </Button>
+                </InviteMemberDialog>
               </CardContent>
             </Card>
           </div>

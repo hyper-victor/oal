@@ -85,13 +85,25 @@ export function useSupabaseData() {
         posts: posts?.map(post => ({
           ...post,
           created_at: new Date(post.created_at),
-          is_liked: false // TODO: Implement likes
+          is_liked: false, // TODO: Implement likes
+          author: {
+            id: post.author_id,
+            name: 'Unknown User',
+            avatar: undefined
+          },
+          images: []
         })) || [],
         events: events?.map(event => ({
           ...event,
           start_at: new Date(event.start_at),
           end_at: event.end_at ? new Date(event.end_at) : undefined,
-          created_at: new Date(event.created_at)
+          created_at: new Date(event.created_at),
+          invitees_count: 0,
+          created_by: {
+            id: event.created_by,
+            name: 'Unknown User',
+            avatar: undefined
+          }
         })) || [],
         albums: [],
         photos: [],
@@ -170,7 +182,7 @@ export function useSupabaseData() {
           author: {
             id: appState.currentUser!.id,
             name: appState.currentUser!.name,
-            avatar: appState.currentUser!.avatar
+            avatar: appState.currentUser!.avatar || undefined
           },
           images: []
         }, ...prev.posts]
@@ -273,7 +285,7 @@ export function useSupabaseData() {
           created_by: {
             id: appState.currentUser!.id,
             name: appState.currentUser!.name,
-            avatar: appState.currentUser!.avatar
+            avatar: appState.currentUser!.avatar || undefined
           }
         }]
       } : null);
