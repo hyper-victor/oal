@@ -119,10 +119,20 @@ export function useSupabaseData() {
         last_seen: new Date()
       } : null;
 
-      // Get user's family ID first
+      // Get user's family ID first (only if they already have one)
       let userFamilyId = null;
       if (currentUser) {
-        userFamilyId = await getOrCreateUserFamily(currentUser.id, currentUser.name);
+        // Check if user is already a member of a family
+        const { data: existingMembership } = await supabase
+          .from('family_members')
+          .select('family_id')
+          .eq('user_id', currentUser.id)
+          .single();
+        
+        if (existingMembership) {
+          userFamilyId = existingMembership.family_id;
+        }
+        // If no existing family, userFamilyId remains null - they need to create/join one
       }
 
       // Load posts from user's family only

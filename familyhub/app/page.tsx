@@ -10,10 +10,11 @@ import { Calendar, Users, Image, Bell, Settings } from "lucide-react";
 import { CreateEventDialog } from "@/components/forms/CreateEventDialog";
 import { InviteMemberDialog } from "@/components/forms/InviteMemberDialog";
 import { FamilyManagementDialog } from "@/components/forms/FamilyManagementDialog";
+import { OnboardingDialog } from "@/components/forms/OnboardingDialog";
 import { useSupabaseData } from "@/hooks/use-supabase-data";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 function RightRail() {
   const { appState } = useSupabaseData();
@@ -157,12 +158,26 @@ export default function Dashboard() {
   const { appState, likePost, loading } = useSupabaseData();
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
+  const [showOnboarding, setShowOnboarding] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !user) {
       router.push('/auth');
     }
   }, [user, authLoading, router]);
+
+  // Show onboarding for new users without a family
+  useEffect(() => {
+    if (appState && user && !loading) {
+      const hasFamily = appState.familyMembers.length > 0;
+      const hasInvitations = appState.invitations.length > 0;
+      
+      // Show onboarding if user has no family and no pending invitations
+      if (!hasFamily && !hasInvitations) {
+        setShowOnboarding(true);
+      }
+    }
+  }, [appState, user, loading]);
 
   if (authLoading || loading) {
     return (
@@ -203,6 +218,7 @@ export default function Dashboard() {
   const recentPosts = appState.posts.slice(0, 5);
 
   return (
+    <>
     <AppShell rightRail={<RightRail />}>
       <div className="space-y-6">
         <div>
@@ -268,5 +284,12 @@ export default function Dashboard() {
         </div>
       </div>
     </AppShell>
+
+    {/* Onboarding Dialog */}
+    <OnboardingDialog 
+      isOpen={showOnboarding} 
+      onClose={() => setShowOnboarding(false)} 
+    />
+  </>
   );
 }
