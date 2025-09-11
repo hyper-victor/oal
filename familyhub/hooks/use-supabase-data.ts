@@ -20,6 +20,61 @@ export function useSupabaseData() {
     }
   }, [user]);
 
+  // Helper function to get or create family for current user
+  const getOrCreateUserFamily = useCallback(async (userId: string, userName: string) => {
+    if (!supabase) return null;
+
+    try {
+      // First, check if user is already a member of a family
+      const { data: existingMembership } = await supabase
+        .from('family_members')
+        .select('family_id, families(*)')
+        .eq('user_id', userId)
+        .single();
+
+      if (existingMembership) {
+        console.log('User already member of family:', existingMembership.family_id);
+        return existingMembership.family_id;
+      }
+
+      // If not a member, create a new family for this user
+      const familyId = uuidv4();
+      const familyName = `${userName}'s Family`;
+
+      const { data: newFamily, error: familyError } = await supabase
+        .from('families')
+        .insert([{
+          id: familyId,
+          name: familyName,
+          privacy_level: 'Family Only',
+          default_event_visibility: 'family'
+        }])
+        .select()
+        .single();
+
+      if (familyError) throw familyError;
+
+      // Add user as family admin
+      const { error: membershipError } = await supabase
+        .from('family_members')
+        .insert([{
+          family_id: familyId,
+          user_id: userId,
+          role: 'Family Admin',
+          status: 'active',
+          joined_at: new Date().toISOString()
+        }]);
+
+      if (membershipError) throw membershipError;
+
+      console.log('Created new family for user:', familyId);
+      return familyId;
+    } catch (error) {
+      console.error('Error getting/creating user family:', error);
+      return null;
+    }
+  }, [supabase]);
+
   const loadData = useCallback(async () => {
     if (!supabase) {
       console.warn('Supabase not available');
@@ -135,32 +190,10 @@ export function useSupabaseData() {
     if (!supabase || !appState || !appState.currentUser) return;
 
     try {
-      // First, ensure we have a family
-      let familyId = uuidv4();
-      
-      // Check if family exists, if not create one
-      const { data: existingFamilies } = await supabase
-        .from('families')
-        .select('id')
-        .limit(1);
-      
-      if (!existingFamilies || existingFamilies.length === 0) {
-        // Create a default family
-        const { data: newFamily, error: familyError } = await supabase
-          .from('families')
-          .insert([{
-            id: familyId,
-            name: 'My Family',
-            privacy_level: 'Family Only',
-            default_event_visibility: 'family'
-          }])
-          .select()
-          .single();
-        
-        if (familyError) throw familyError;
-        console.log('Created default family:', newFamily);
-      } else {
-        familyId = existingFamilies[0].id;
+      // Get or create family for current user
+      const familyId = await getOrCreateUserFamily(appState.currentUser.id, appState.currentUser.name);
+      if (!familyId) {
+        throw new Error('Could not get or create family for user');
       }
 
       // Ensure the current user exists in the users table
@@ -246,7 +279,7 @@ export function useSupabaseData() {
         loadData();
       }
     }
-  }, [appState, supabase, loadData]);
+  }, [appState, supabase, loadData, getOrCreateUserFamily]);
 
   const likePost = useCallback(async (postId: string) => {
     if (!supabase || !appState) return;
@@ -281,32 +314,10 @@ export function useSupabaseData() {
     if (!supabase || !appState || !appState.currentUser) return;
 
     try {
-      // First, ensure we have a family
-      let familyId = uuidv4();
-      
-      // Check if family exists, if not create one
-      const { data: existingFamilies } = await supabase
-        .from('families')
-        .select('id')
-        .limit(1);
-      
-      if (!existingFamilies || existingFamilies.length === 0) {
-        // Create a default family
-        const { data: newFamily, error: familyError } = await supabase
-          .from('families')
-          .insert([{
-            id: familyId,
-            name: 'My Family',
-            privacy_level: 'Family Only',
-            default_event_visibility: 'family'
-          }])
-          .select()
-          .single();
-        
-        if (familyError) throw familyError;
-        console.log('Created default family:', newFamily);
-      } else {
-        familyId = existingFamilies[0].id;
+      // Get or create family for current user
+      const familyId = await getOrCreateUserFamily(appState.currentUser.id, appState.currentUser.name);
+      if (!familyId) {
+        throw new Error('Could not get or create family for user');
       }
 
       // Ensure the current user exists in the users table
@@ -395,38 +406,16 @@ export function useSupabaseData() {
         loadData();
       }
     }
-  }, [appState, supabase, loadData]);
+  }, [appState, supabase, loadData, getOrCreateUserFamily]);
 
   const addFamilyMember = useCallback(async (memberData: InviteMemberData) => {
-    if (!supabase || !appState) return;
+    if (!supabase || !appState || !appState.currentUser) return;
 
     try {
-      // First, ensure we have a family
-      let familyId = uuidv4();
-      
-      // Check if family exists, if not create one
-      const { data: existingFamilies } = await supabase
-        .from('families')
-        .select('id')
-        .limit(1);
-      
-      if (!existingFamilies || existingFamilies.length === 0) {
-        // Create a default family
-        const { data: newFamily, error: familyError } = await supabase
-          .from('families')
-          .insert([{
-            id: familyId,
-            name: 'My Family',
-            privacy_level: 'Family Only',
-            default_event_visibility: 'family'
-          }])
-          .select()
-          .single();
-        
-        if (familyError) throw familyError;
-        console.log('Created default family:', newFamily);
-      } else {
-        familyId = existingFamilies[0].id;
+      // Get or create family for current user
+      const familyId = await getOrCreateUserFamily(appState.currentUser.id, appState.currentUser.name);
+      if (!familyId) {
+        throw new Error('Could not get or create family for user');
       }
 
       const newUser = {
