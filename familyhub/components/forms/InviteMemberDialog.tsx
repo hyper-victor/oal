@@ -32,6 +32,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
+import { useFamilyData } from "@/hooks/use-family-data";
+import { InviteMemberData } from "@/lib/types";
 
 const inviteMemberSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -48,6 +50,7 @@ interface InviteMemberDialogProps {
 
 export function InviteMemberDialog({ children }: InviteMemberDialogProps) {
   const [open, setOpen] = useState(false);
+  const { addFamilyMember, appState } = useFamilyData();
 
   const form = useForm<InviteMemberForm>({
     resolver: zodResolver(inviteMemberSchema),
@@ -60,10 +63,27 @@ export function InviteMemberDialog({ children }: InviteMemberDialogProps) {
   });
 
   const onSubmit = (data: InviteMemberForm) => {
-    console.log("Inviting member:", data);
-    toast.success("Invitation sent successfully!");
-    setOpen(false);
-    form.reset();
+    if (!appState?.currentUser) {
+      toast.error("You must be logged in to invite members");
+      return;
+    }
+
+    const memberData: InviteMemberData = {
+      name: data.name,
+      email: data.email,
+      phone: undefined, // Could be added to form if needed
+      location: undefined, // Could be added to form if needed
+    };
+
+    try {
+      addFamilyMember(memberData);
+      toast.success("Family member added successfully!");
+      setOpen(false);
+      form.reset();
+    } catch (error) {
+      toast.error("Failed to add family member");
+      console.error("Error adding family member:", error);
+    }
   };
 
   return (

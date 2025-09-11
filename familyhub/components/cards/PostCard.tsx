@@ -17,9 +17,10 @@ interface PostCardProps {
     comments_count: number;
     is_liked?: boolean;
   };
+  onLike?: () => void;
 }
 
-export function PostCard({ post }: PostCardProps) {
+export function PostCard({ post, onLike }: PostCardProps) {
   return (
     <Card className="hover:shadow-md transition-shadow">
       <CardHeader className="pb-3">
@@ -82,6 +83,7 @@ export function PostCard({ post }: PostCardProps) {
               variant="ghost" 
               size="sm" 
               className={`gap-2 ${post.is_liked ? 'text-red-500' : ''}`}
+              onClick={onLike}
             >
               <Heart className={`h-4 w-4 ${post.is_liked ? 'fill-current' : ''}`} />
               {post.likes_count}

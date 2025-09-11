@@ -1,3 +1,5 @@
+'use client';
+
 import { AppShell } from "@/components/shell";
 import { PostComposer } from "@/components/forms/PostComposer";
 import { PostCard } from "@/components/cards/PostCard";
@@ -6,56 +8,21 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar, Users, Image, Bell } from "lucide-react";
 import { CreateEventDialog } from "@/components/forms/CreateEventDialog";
-
-// Mock data
-const recentPosts = [
-  {
-    id: "1",
-    author: { name: "Sarah Johnson", avatar: undefined },
-    content: "Had an amazing time at the family reunion yesterday! So great to see everyone together.",
-    images: [],
-    created_at: new Date("2024-01-15T10:30:00"),
-    likes_count: 12,
-    comments_count: 5,
-    is_liked: false,
-  },
-  {
-    id: "2",
-    author: { name: "Mike Johnson", avatar: undefined },
-    content: "Check out this beautiful sunset from our vacation!",
-    images: ["https://picsum.photos/400/300?random=1"],
-    created_at: new Date("2024-01-14T18:45:00"),
-    likes_count: 8,
-    comments_count: 3,
-    is_liked: true,
-  },
-];
-
-const upcomingEvents = [
-  {
-    id: "1",
-    title: "Family Game Night",
-    description: "Join us for board games and pizza!",
-    start_at: new Date("2024-01-20T18:00:00"),
-    end_at: new Date("2024-01-20T22:00:00"),
-    all_day: false,
-    location: "123 Main St, Family Home",
-    visibility: "family" as const,
-    invitees_count: 8,
-  },
-  {
-    id: "2",
-    title: "Grandma's Birthday",
-    description: "Celebrating Grandma's 80th birthday with the whole family.",
-    start_at: new Date("2024-01-25T12:00:00"),
-    all_day: true,
-    location: "Community Center",
-    visibility: "family" as const,
-    invitees_count: 15,
-  },
-];
+import { useFamilyData } from "@/hooks/use-family-data";
 
 function RightRail() {
+  const { appState } = useFamilyData();
+  
+  if (!appState) return null;
+
+  const upcomingEvents = appState.events
+    .filter(event => event.start_at > new Date())
+    .sort((a, b) => a.start_at.getTime() - b.start_at.getTime())
+    .slice(0, 3);
+
+  const recentFamilyMembers = appState.familyMembers
+    .filter(member => member.id !== appState.currentUser?.id)
+    .slice(0, 3);
   return (
     <div className="space-y-6">
       <Card>
@@ -66,17 +33,21 @@ function RightRail() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {upcomingEvents.map((event) => (
-            <div key={event.id} className="space-y-2">
-              <h4 className="font-medium">{event.title}</h4>
-              <p className="text-sm text-muted-foreground">
-                {event.start_at.toLocaleDateString()} at {event.start_at.toLocaleTimeString()}
-              </p>
-              {event.location && (
-                <p className="text-sm text-muted-foreground">{event.location}</p>
-              )}
-            </div>
-          ))}
+          {upcomingEvents.length > 0 ? (
+            upcomingEvents.map((event) => (
+              <div key={event.id} className="space-y-2">
+                <h4 className="font-medium">{event.title}</h4>
+                <p className="text-sm text-muted-foreground">
+                  {event.start_at.toLocaleDateString()} at {event.start_at.toLocaleTimeString()}
+                </p>
+                {event.location && (
+                  <p className="text-sm text-muted-foreground">{event.location}</p>
+                )}
+              </div>
+            ))
+          ) : (
+            <p className="text-sm text-muted-foreground">No upcoming events</p>
+          )}
           <CreateEventDialog>
             <Button variant="outline" className="w-full">
               <Calendar className="h-4 w-4 mr-2" />
@@ -95,33 +66,24 @@ function RightRail() {
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
-                <span className="text-xs font-medium">SJ</span>
+            {recentFamilyMembers.map((member) => (
+              <div key={member.id} className="flex items-center gap-3">
+                <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+                  <span className="text-xs font-medium">
+                    {member.name.split(' ').map(n => n[0]).join('')}
+                  </span>
+                </div>
+                <div>
+                  <p className="text-sm font-medium">{member.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {member.last_seen 
+                      ? `Last seen ${getTimeAgo(member.last_seen)}`
+                      : 'Never seen'
+                    }
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="text-sm font-medium">Sarah Johnson</p>
-                <p className="text-xs text-muted-foreground">Online</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
-                <span className="text-xs font-medium">MJ</span>
-              </div>
-              <div>
-                <p className="text-sm font-medium">Mike Johnson</p>
-                <p className="text-xs text-muted-foreground">Last seen 2h ago</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
-                <span className="text-xs font-medium">EJ</span>
-              </div>
-              <div>
-                <p className="text-sm font-medium">Emma Johnson</p>
-                <p className="text-xs text-muted-foreground">Last seen 1d ago</p>
-              </div>
-            </div>
+            ))}
           </div>
         </CardContent>
       </Card>
@@ -154,14 +116,42 @@ function RightRail() {
   );
 }
 
+// Helper function to get time ago
+function getTimeAgo(date: Date | string): string {
+  const now = new Date();
+  const dateObj = typeof date === 'string' ? new Date(date) : date;
+  
+  // Check if date is valid
+  if (isNaN(dateObj.getTime())) {
+    return 'unknown';
+  }
+  
+  const diffInMs = now.getTime() - dateObj.getTime();
+  const diffInHours = Math.floor(diffInMs / (1000 * 60 * 60));
+  const diffInDays = Math.floor(diffInHours / 24);
+
+  if (diffInHours < 1) return 'just now';
+  if (diffInHours < 24) return `${diffInHours}h ago`;
+  if (diffInDays < 7) return `${diffInDays}d ago`;
+  return dateObj.toLocaleDateString();
+}
+
 export default function Dashboard() {
+  const { appState, likePost } = useFamilyData();
+
+  if (!appState) {
+    return <div>Loading...</div>;
+  }
+
+  const recentPosts = appState.posts.slice(0, 5);
+
   return (
     <AppShell rightRail={<RightRail />}>
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold">Welcome back, John!</h1>
+          <h1 className="text-3xl font-bold">Welcome back, {appState.currentUser?.name}!</h1>
           <p className="text-muted-foreground">
-            Here's what's happening with your family today.
+            Here&apos;s what&apos;s happening with your family today.
           </p>
         </div>
 
@@ -169,9 +159,17 @@ export default function Dashboard() {
           <div className="lg:col-span-2 space-y-6">
             <PostComposer />
             <div className="space-y-4">
-              {recentPosts.map((post) => (
-                <PostCard key={post.id} post={post} />
-              ))}
+              {recentPosts.length > 0 ? (
+                recentPosts.map((post) => (
+                  <PostCard key={post.id} post={post} onLike={() => likePost(post.id)} />
+                ))
+              ) : (
+                <Card>
+                  <CardContent className="py-8 text-center text-muted-foreground">
+                    <p>No posts yet. Be the first to share something with your family!</p>
+                  </CardContent>
+                </Card>
+              )}
             </div>
           </div>
           

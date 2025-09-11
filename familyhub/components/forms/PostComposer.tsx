@@ -23,6 +23,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
+import { useFamilyData } from "@/hooks/use-family-data";
+import { CreatePostData } from "@/lib/types";
 
 const postComposerSchema = z.object({
   content: z.string().min(1, "Post content is required"),
@@ -37,6 +39,7 @@ interface PostComposerProps {
 
 export function PostComposer({ onPost }: PostComposerProps) {
   const [images, setImages] = useState<string[]>([]);
+  const { addPost, appState } = useFamilyData();
 
   const form = useForm<PostComposerForm>({
     resolver: zodResolver(postComposerSchema),
@@ -47,11 +50,27 @@ export function PostComposer({ onPost }: PostComposerProps) {
   });
 
   const onSubmit = (data: PostComposerForm) => {
-    console.log("Creating post:", { ...data, images });
-    toast.success("Post created successfully!");
-    form.reset();
-    setImages([]);
-    onPost?.(data);
+    if (!appState?.currentUser) {
+      toast.error("You must be logged in to create a post");
+      return;
+    }
+
+    const postData: CreatePostData = {
+      content: data.content,
+      images: [], // TODO: Handle file uploads
+      visibility: data.visibility,
+    };
+
+    try {
+      addPost(postData);
+      toast.success("Post created successfully!");
+      form.reset();
+      setImages([]);
+      onPost?.(data);
+    } catch (error) {
+      toast.error("Failed to create post");
+      console.error("Error creating post:", error);
+    }
   };
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -71,10 +90,12 @@ export function PostComposer({ onPost }: PostComposerProps) {
       <CardHeader className="pb-3">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-            <span className="text-sm font-medium">JD</span>
+            <span className="text-sm font-medium">
+              {appState?.currentUser?.name.split(' ').map(n => n[0]).join('') || 'U'}
+            </span>
           </div>
           <div className="flex-1">
-            <p className="font-medium">What's happening?</p>
+            <p className="font-medium">What&apos;s happening?</p>
           </div>
         </div>
       </CardHeader>
@@ -89,7 +110,7 @@ export function PostComposer({ onPost }: PostComposerProps) {
                 <FormItem>
                   <FormControl>
                     <Textarea 
-                      placeholder="Share what's on your mind..."
+                      placeholder="Share what&apos;s on your mind..."
                       className="min-h-[100px] resize-none border-0 p-0 focus-visible:ring-0"
                       {...field} 
                     />

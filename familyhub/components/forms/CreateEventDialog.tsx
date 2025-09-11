@@ -34,6 +34,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
+import { useFamilyData } from "@/hooks/use-family-data";
+import { CreateEventData } from "@/lib/types";
 
 const createEventSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -56,6 +58,7 @@ export function CreateEventDialog({ children }: CreateEventDialogProps) {
   const [open, setOpen] = useState(false);
   const [invitees, setInvitees] = useState<string[]>([]);
   const [newInvitee, setNewInvitee] = useState("");
+  const { addEvent, appState } = useFamilyData();
 
   const form = useForm<CreateEventForm>({
     resolver: zodResolver(createEventSchema),
@@ -72,11 +75,31 @@ export function CreateEventDialog({ children }: CreateEventDialogProps) {
   });
 
   const onSubmit = (data: CreateEventForm) => {
-    console.log("Creating event:", { ...data, invitees });
-    toast.success("Event created successfully!");
-    setOpen(false);
-    form.reset();
-    setInvitees([]);
+    if (!appState?.currentUser) {
+      toast.error("You must be logged in to create an event");
+      return;
+    }
+
+    const eventData: CreateEventData = {
+      title: data.title,
+      description: data.description || "",
+      start_at: new Date(data.start_at),
+      end_at: data.end_at ? new Date(data.end_at) : undefined,
+      all_day: data.all_day,
+      location: data.location,
+      visibility: data.visibility,
+    };
+
+    try {
+      addEvent(eventData);
+      toast.success("Event created successfully!");
+      setOpen(false);
+      form.reset();
+      setInvitees([]);
+    } catch (error) {
+      toast.error("Failed to create event");
+      console.error("Error creating event:", error);
+    }
   };
 
   const addInvitee = () => {

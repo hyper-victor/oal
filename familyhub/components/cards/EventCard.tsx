@@ -85,7 +85,7 @@ export function EventCard({ event }: EventCardProps) {
             Maybe
           </Button>
           <Button size="sm" variant="outline" className="flex-1">
-            Can't Go
+            Can&apos;t Go
           </Button>
         </div>
       </CardContent>

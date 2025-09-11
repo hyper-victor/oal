@@ -157,7 +157,7 @@ export default function EventDetailPage({ params }: EventDetailPageProps) {
                   Maybe
                 </Button>
                 <Button variant="outline" className="w-full">
-                  Can't Go
+                  Can&apos;t Go
                 </Button>
               </CardContent>
             </Card>

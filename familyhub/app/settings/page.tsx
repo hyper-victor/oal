@@ -1,104 +1,15 @@
+'use client';
+
 import { AppShell } from "@/components/shell";
 import { InviteMemberDialog } from "@/components/forms/InviteMemberDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { UserPlus, Search, MoreHorizontal, Shield, User, Mail, Phone, MapPin } from "lucide-react";
+import { UserPlus, Search, MoreHorizontal, Shield, Mail, Phone, MapPin } from "lucide-react";
+import { useFamilyData } from "@/hooks/use-family-data";
 
-// Mock data
-const familyMembers = [
-  {
-    id: "1",
-    name: "John Doe",
-    email: "john@family.com",
-    phone: "+1 (555) 123-4567",
-    location: "New York, NY",
-    avatar: undefined,
-    role: "Family Admin",
-    status: "active",
-    joined_at: new Date("2020-01-15"),
-  },
-  {
-    id: "2",
-    name: "Sarah Johnson",
-    email: "sarah@family.com",
-    phone: "+1 (555) 234-5678",
-    location: "New York, NY",
-    avatar: undefined,
-    role: "Member",
-    status: "active",
-    joined_at: new Date("2020-01-15"),
-  },
-  {
-    id: "3",
-    name: "Mike Johnson",
-    email: "mike@family.com",
-    phone: "+1 (555) 345-6789",
-    location: "Boston, MA",
-    avatar: undefined,
-    role: "Member",
-    status: "active",
-    joined_at: new Date("2020-01-15"),
-  },
-  {
-    id: "4",
-    name: "Emma Johnson",
-    email: "emma@family.com",
-    phone: "+1 (555) 456-7890",
-    location: "Boston, MA",
-    avatar: undefined,
-    role: "Member",
-    status: "active",
-    joined_at: new Date("2020-01-15"),
-  },
-  {
-    id: "5",
-    name: "Robert Johnson",
-    email: "robert@family.com",
-    phone: "+1 (555) 567-8901",
-    location: "Miami, FL",
-    avatar: undefined,
-    role: "Member",
-    status: "active",
-    joined_at: new Date("2020-01-15"),
-  },
-  {
-    id: "6",
-    name: "Anna Johnson",
-    email: "anna@family.com",
-    phone: "+1 (555) 678-9012",
-    location: "Miami, FL",
-    avatar: undefined,
-    role: "Member",
-    status: "active",
-    joined_at: new Date("2020-01-15"),
-  },
-  {
-    id: "7",
-    name: "Ben Johnson",
-    email: "ben@family.com",
-    phone: "+1 (555) 789-0123",
-    location: "Chicago, IL",
-    avatar: undefined,
-    role: "Member",
-    status: "pending",
-    joined_at: new Date("2024-01-10"),
-  },
-  {
-    id: "8",
-    name: "Carol Johnson",
-    email: "carol@family.com",
-    phone: "+1 (555) 890-1234",
-    location: "Seattle, WA",
-    avatar: undefined,
-    role: "Member",
-    status: "active",
-    joined_at: new Date("2020-01-15"),
-  },
-];
-
-function MemberRow({ member }: { member: typeof familyMembers[0] }) {
+function MemberRow({ member }: { member: { id: string; name: string; email: string; phone?: string; location?: string; role: string; status: string } }) {
   return (
     <div className="flex items-center justify-between p-4 border rounded-lg">
       <div className="flex items-center gap-4">
@@ -145,7 +56,7 @@ function MemberRow({ member }: { member: typeof familyMembers[0] }) {
   );
 }
 
-function MemberCard({ member }: { member: typeof familyMembers[0] }) {
+function MemberCard({ member }: { member: { id: string; name: string; email: string; phone?: string; location?: string; role: string; status: string } }) {
   return (
     <Card>
       <CardContent className="p-4">
@@ -198,6 +109,20 @@ function MemberCard({ member }: { member: typeof familyMembers[0] }) {
 }
 
 export default function SettingsPage() {
+  const { appState, updateSettings } = useFamilyData();
+
+  if (!appState) {
+    return <div>Loading...</div>;
+  }
+
+  const familyMembers = appState.familyMembers;
+  const settings = appState.settings;
+
+  const handleSettingsUpdate = (field: string, value: string) => {
+    const updatedSettings = { ...settings, [field]: value };
+    updateSettings(updatedSettings);
+  };
+
   return (
     <AppShell>
       <div className="space-y-6">
@@ -285,22 +210,34 @@ export default function SettingsPage() {
               <CardContent className="space-y-4">
                 <div>
                   <label className="text-sm font-medium">Family Name</label>
-                  <Input defaultValue="The Johnson Family" className="mt-1" />
+                  <Input 
+                    defaultValue={settings.family_name} 
+                    className="mt-1" 
+                    onChange={(e) => handleSettingsUpdate('family_name', e.target.value)}
+                  />
                 </div>
                 <div>
                   <label className="text-sm font-medium">Privacy Level</label>
-                  <select className="w-full mt-1 p-2 border rounded-md">
-                    <option>Family Only</option>
-                    <option>Extended Family</option>
-                    <option>Friends & Family</option>
+                  <select 
+                    className="w-full mt-1 p-2 border rounded-md"
+                    value={settings.privacy_level}
+                    onChange={(e) => handleSettingsUpdate('privacy_level', e.target.value)}
+                  >
+                    <option value="Family Only">Family Only</option>
+                    <option value="Extended Family">Extended Family</option>
+                    <option value="Friends & Family">Friends & Family</option>
                   </select>
                 </div>
                 <div>
                   <label className="text-sm font-medium">Default Event Visibility</label>
-                  <select className="w-full mt-1 p-2 border rounded-md">
-                    <option>Family</option>
-                    <option>Subgroup</option>
-                    <option>Private</option>
+                  <select 
+                    className="w-full mt-1 p-2 border rounded-md"
+                    value={settings.default_event_visibility}
+                    onChange={(e) => handleSettingsUpdate('default_event_visibility', e.target.value)}
+                  >
+                    <option value="family">Family</option>
+                    <option value="subgroup">Subgroup</option>
+                    <option value="private">Private</option>
                   </select>
                 </div>
                 <Button className="w-full">Save Settings</Button>
