@@ -174,13 +174,22 @@ export function useSupabaseData() {
       if (invitationsError) throw invitationsError;
 
       // Get family members for current user's family
-      const familyMembers = userFamilyId && users 
-        ? users.filter(user => {
-            // For now, we'll include all users since we don't have family_members relationship loaded
-            // This will be fixed when we implement proper family member loading
-            return true;
-          })
-        : [];
+      let familyMembers = [];
+      if (userFamilyId && users) {
+        // Get family members from family_members table
+        const { data: familyMembersData, error: familyMembersError } = await supabase
+          .from('family_members')
+          .select('user_id, role, status')
+          .eq('family_id', userFamilyId)
+          .eq('status', 'active');
+
+        if (!familyMembersError && familyMembersData) {
+          // Filter users to only include family members
+          familyMembers = users.filter(user => 
+            familyMembersData.some(member => member.user_id === user.id)
+          );
+        }
+      }
 
       const appState: AppState = {
         currentUser,
