@@ -107,22 +107,6 @@ export function useSupabaseData() {
 
       if (usersError) throw usersError;
 
-      // Load posts
-      const { data: posts, error: postsError } = await supabase
-        .from('posts')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (postsError) throw postsError;
-
-      // Load events
-      const { data: events, error: eventsError } = await supabase
-        .from('events')
-        .select('*')
-        .order('start_at', { ascending: true });
-
-      if (eventsError) throw eventsError;
-
       // Create app state - use authenticated user
       const currentUser = user ? {
         id: user.id,
@@ -133,6 +117,34 @@ export function useSupabaseData() {
         joined_at: new Date(),
         last_seen: new Date()
       } : null;
+
+      // Get user's family ID first
+      let userFamilyId = null;
+      if (currentUser) {
+        userFamilyId = await getOrCreateUserFamily(currentUser.id, currentUser.name);
+      }
+
+      // Load posts from user's family only
+      const { data: posts, error: postsError } = userFamilyId 
+        ? await supabase
+            .from('posts')
+            .select('*')
+            .eq('family_id', userFamilyId)
+            .order('created_at', { ascending: false })
+        : { data: [], error: null };
+
+      if (postsError) throw postsError;
+
+      // Load events from user's family only
+      const { data: events, error: eventsError } = userFamilyId
+        ? await supabase
+            .from('events')
+            .select('*')
+            .eq('family_id', userFamilyId)
+            .order('start_at', { ascending: true })
+        : { data: [], error: null };
+
+      if (eventsError) throw eventsError;
 
       const appState: AppState = {
         currentUser,
@@ -184,7 +196,7 @@ export function useSupabaseData() {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, getOrCreateUserFamily]);
 
   const addPost = useCallback(async (postData: CreatePostData) => {
     if (!supabase || !appState || !appState.currentUser) return;
