@@ -155,6 +155,36 @@ export function useSupabaseData() {
         familyId = existingFamilies[0].id;
       }
 
+      // Ensure the current user exists in the users table
+      const { data: existingUser } = await supabase
+        .from('users')
+        .select('id')
+        .eq('id', appState.currentUser.id)
+        .single();
+
+      if (!existingUser) {
+        // Create the user in the users table
+        const { error: userError } = await supabase
+          .from('users')
+          .insert([{
+            id: appState.currentUser.id,
+            name: appState.currentUser.name,
+            email: appState.currentUser.email,
+            phone: null,
+            location: null,
+            avatar_url: null,
+            role: appState.currentUser.role,
+            status: appState.currentUser.status,
+            joined_at: appState.currentUser.joined_at.toISOString(),
+            last_seen: appState.currentUser.last_seen?.toISOString() || new Date().toISOString(),
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          }]);
+
+        if (userError) throw userError;
+        console.log('Created user in database:', appState.currentUser.id);
+      }
+
       const newPost = {
         id: uuidv4(),
         family_id: familyId,
@@ -254,6 +284,36 @@ export function useSupabaseData() {
         console.log('Created default family:', newFamily);
       } else {
         familyId = existingFamilies[0].id;
+      }
+
+      // Ensure the current user exists in the users table
+      const { data: existingUser } = await supabase
+        .from('users')
+        .select('id')
+        .eq('id', appState.currentUser.id)
+        .single();
+
+      if (!existingUser) {
+        // Create the user in the users table
+        const { error: userError } = await supabase
+          .from('users')
+          .insert([{
+            id: appState.currentUser.id,
+            name: appState.currentUser.name,
+            email: appState.currentUser.email,
+            phone: null,
+            location: null,
+            avatar_url: null,
+            role: appState.currentUser.role,
+            status: appState.currentUser.status,
+            joined_at: appState.currentUser.joined_at.toISOString(),
+            last_seen: appState.currentUser.last_seen?.toISOString() || new Date().toISOString(),
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          }]);
+
+        if (userError) throw userError;
+        console.log('Created user in database:', appState.currentUser.id);
       }
 
       const newEvent = {
