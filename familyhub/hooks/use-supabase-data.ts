@@ -22,7 +22,22 @@ export function useSupabaseData() {
 
   const loadData = async () => {
     if (!supabase) {
-      console.warn('Supabase not available, falling back to localStorage');
+      console.warn('Supabase not available');
+      setAppState({
+        currentUser: null,
+        familyMembers: [],
+        posts: [],
+        events: [],
+        albums: [],
+        photos: [],
+        subgroups: [],
+        settings: {
+          family_name: 'My Family',
+          privacy_level: 'Family Only',
+          default_event_visibility: 'family'
+        }
+      });
+      setLoading(false);
       return;
     }
 

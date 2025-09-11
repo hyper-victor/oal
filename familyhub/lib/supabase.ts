@@ -3,10 +3,11 @@ import { createClient } from '@supabase/supabase-js'
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
-// Only create Supabase client if we have valid credentials
-export const supabase = supabaseUrl && supabaseAnonKey && supabaseUrl.includes('supabase.co') 
-  ? createClient(supabaseUrl, supabaseAnonKey)
-  : null
+// Create Supabase client
+export const supabase = createClient(
+  supabaseUrl || 'https://placeholder.supabase.co',
+  supabaseAnonKey || 'placeholder-key'
+)
 
 // Database types
 export interface Database {
