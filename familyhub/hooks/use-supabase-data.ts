@@ -20,7 +20,7 @@ export function useSupabaseData() {
     }
   }, [user]);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     if (!supabase) {
       console.warn('Supabase not available');
       setAppState({
@@ -121,7 +121,7 @@ export function useSupabaseData() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
 
   const addPost = useCallback(async (postData: CreatePostData) => {
     if (!supabase || !appState || !appState.currentUser) return;
@@ -203,7 +203,7 @@ export function useSupabaseData() {
 
       if (error) throw error;
 
-      // Update local state
+      // Update local state immediately
       setAppState(prev => prev ? {
         ...prev,
         posts: [{
@@ -222,8 +222,12 @@ export function useSupabaseData() {
 
     } catch (error) {
       console.error('Error adding post:', error);
+      // Fallback: reload data from database
+      if (supabase) {
+        loadData();
+      }
     }
-  }, [appState, supabase]);
+  }, [appState, supabase, loadData]);
 
   const likePost = useCallback(async (postId: string) => {
     if (!supabase || !appState) return;
@@ -337,10 +341,10 @@ export function useSupabaseData() {
 
       if (error) throw error;
 
-      // Update local state
+      // Update local state immediately
       setAppState(prev => prev ? {
         ...prev,
-        events: [...prev.events, {
+        events: [{
           ...newEvent,
           start_at: new Date(newEvent.start_at),
           end_at: newEvent.end_at ? new Date(newEvent.end_at) : undefined,
@@ -351,13 +355,17 @@ export function useSupabaseData() {
             name: appState.currentUser!.name,
             avatar: appState.currentUser!.avatar || undefined
           }
-        }]
+        }, ...prev.events]
       } : null);
 
     } catch (error) {
       console.error('Error adding event:', error);
+      // Fallback: reload data from database
+      if (supabase) {
+        loadData();
+      }
     }
-  }, [appState, supabase]);
+  }, [appState, supabase, loadData]);
 
   const addFamilyMember = useCallback(async (memberData: InviteMemberData) => {
     if (!supabase || !appState) return;
